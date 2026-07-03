@@ -1,0 +1,154 @@
+Design Doc: — A Choose-Your-Own-Adventure Web Platform
+
+Author: [Tims Guynes]
+Status: Draft
+Last updated: 2026-07-02
+
+
+1. Overview / Problem Statement
+
+A web platform for reading and authoring branching narrative
+("choose your own adventure") stories. Readers pick from options at the
+end of each story node, following a path determined by their choices.
+Authors build stories through a node-and-choice structure without writing
+code.
+
+The problem being solved: existing CYOA tools are either (a) generic
+Twine exports with no hosting/discovery layer, or (b) locked-down
+platforms with heavy paywalls and no data portability. InkPaths aims to
+be a lightweight, self-hostable platform for small creators.
+
+2. Goals and Non-Goals
+
+Goals
+
+
+Readers can browse, start, and resume branching stories.
+Authors can create/edit stories via a node editor (title, body text,
+2–4 choices per node, each choice linking to another node).
+Track reader progress per story (resume where you left off).
+Support basic story state (variables/flags that gate certain choices —
+e.g., "if has_key == true, show the locked-door option").
+
+
+Non-Goals (v1)
+
+
+No real-time multiplayer/co-op reading.
+No monetization/paywall features.
+No WYSIWYG rich-text editor — plain text with lightweight markdown only.
+No mobile app; responsive web only.
+
+
+3. Background / Context
+
+This is a new project with no existing schema to build on, though it
+borrows conventions from an earlier CYOA book database schema (nodes,
+choices, metadata) designed in a prior project. Target stack: Flask +
+PostgreSQL backend, server-rendered templates for v1 (React frontend
+considered for v2 if interactivity demands grow).
+
+4. Proposed Design
+
+4.1 High-level architecture
+
+[Browser] --HTTP--> [Flask app] --SQL--> [PostgreSQL]
+                         |
+                         +--> [Session/auth: Flask-Login]
+
+Server-rendered Jinja templates for v1 keep complexity low. No SPA
+framework needed until branching-preview tooling in the author editor
+demands richer client-side interactivity.
+
+4.2 Data model
+
+users
+  id, username, email, password_hash, created_at
+
+stories
+  id, author_id (FK -> users), title, description,
+  is_published, created_at, updated_at
+
+nodes
+  id, story_id (FK -> stories), title, body_text,
+  is_start_node (bool)
+
+choices
+  id, node_id (FK -> nodes), source of the choice,
+  target_node_id (FK -> nodes), choice_text,
+  required_flag (nullable, string),   -- gates visibility
+  sets_flag (nullable, string)        -- sets a flag when chosen
+
+reader_progress
+  id, user_id (FK -> users), story_id (FK -> stories),
+  current_node_id (FK -> nodes), flags_json (jsonb),
+  updated_at
+
+Notes:
+
+
+flags_json stores a simple key/value map of story-state flags per
+reader, avoiding a separate flags table for v1.
+required_flag / sets_flag are deliberately simple (single string,
+not a full expression language) — see Alternatives.
+
+
+4.3 API / routes (server-rendered, not a JSON API in v1)
+
+RouteMethodPurpose/storiesGETBrowse published stories/stories/<id>GETStory landing page/stories/<id>/readGETResume/start reading (redirects to current node)/stories/<id>/node/<node_id>GETRender a node + its visible choices/stories/<id>/node/<node_id>/choosePOSTRecord a choice, update progress, redirect/author/storiesGETAuthor's story list/author/stories/<id>/nodes/<node_id>/editGET/POSTNode editor
+
+4.4 Key flow: reader makes a choice
+
+
+Reader is on node/<node_id>, sees choices filtered by
+required_flag against their current flags_json.
+POST to choose with the selected choice_id.
+Server validates the choice belongs to the current node (prevents
+skipping via crafted requests).
+Server updates reader_progress: sets current_node_id to the
+choice's target, merges any sets_flag into flags_json.
+Redirect to the new node.
+
+
+5. Alternatives Considered
+
+
+Full expression language for flags (e.g., has_key AND NOT used_key) — rejected for v1. Adds real complexity to the editor UI
+and parser for a feature most stories won't need. Single-flag gating
+covers the common case; can be revisited if authors hit the limit.
+Twine (Harlowe/Twee) as the story format — considered importing
+Twine's format directly. Rejected because Twee's syntax is
+idiosyncratic and would tie the data model to a format not designed
+for relational storage; a custom node/choice schema is simpler to
+query and extend.
+React SPA for v1 — rejected for initial version. Server-rendered
+pages are sufficient for a linear "read node, pick choice, next node"
+loop, and avoid the overhead of a separate frontend build/deploy
+pipeline this early.
+
+
+6. Trade-offs and Risks
+
+
+Single-flag gating may prove too limiting for authors who want
+more complex conditional logic; may require a schema migration later.
+No autosave/versioning for authors in v1 — an author editing a
+live story can break in-progress readers' state if they delete a
+node. Mitigation: soft-delete nodes, warn on delete if referenced by
+existing reader_progress rows.
+Server-rendered choice flow means every choice is a full page
+load. Acceptable for text-based reading but worth revisiting if
+transitions/animations become a priority.
+
+
+7. Open Questions
+
+
+Should guest (non-logged-in) readers be able to read without an
+account, with progress stored in a session cookie instead of the DB?
+Do we need a "preview mode" for authors to test-read unpublished
+stories, and does that require duplicating the reader flow under an
+/author namespace?
+How do we handle story forking/remixing (a common CYOA community
+request) — out of scope for v1, but worth flagging before the schema
+is considered stable.

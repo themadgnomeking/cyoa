@@ -70,28 +70,52 @@ nodes:
                 next_node: open_box_with_rock
 
 
-straw_search = """Juranda frantically sifts through the straw on the floor of the dungeon.
-    "Hurry!" moans Bivotar. "I'm feeling dizzy!"
-    "Here's soemthing!" cries Juranda. "It's a spoon!"
-    Using the spoon, she quickly pries off the lid of the wooden box, and grabs a glass vial within. "Drink this! It's labeled 'Scorpion Antidote.'"`
-    Bivotar opens the vial and gulps down the greenish liquid inside it. Almost instantly, he stops shivering. "thanks, Juran. I feel okay now. I was really scared."
-    Juranda glances into the wooden box. "There's something else in here." She pulls out a parchment scroll and begins reading it. "It's a magic spell for summoning a messenger nymph, whatever that is."
-    "Maybe it could deliver a message to Syovar to come rescue us," suggests Bivotar.
-    "Sounds pretty far-fetched to me. I think we ought to try getting out of here on our own. Lets see where that staircase leads."
-    Just then, the strange, lmibless cat-create appears floating in the air again. In the same squeaky voice, it intones:
-        "Sharp fangs await
-        The one who dares
-        To climb and climb
-        These winding stairs."
-    Once again, it smiles oddly, and then disappears.
-    "See," exclaims Biovatar, "those stairs are dangerous! Let's summon the messenger nymph."
-    "You're going to listen to the weird thing?"
-    "Well, it was right about the silver spoon!"
-    """
+    straw_search: 
+        text: Juranda frantically sifts through the straw on the floor of the dungeon.
+            "Hurry!" moans Bivotar. "I'm feeling dizzy!"
+            "Here's soemthing!" cries Juranda. "It's a spoon!"
+            Using the spoon, she quickly pries off the lid of the wooden box, and grabs a glass vial within. "Drink this! It's labeled 'Scorpion Antidote.'"`
+            Bivotar opens the vial and gulps down the greenish liquid inside it. Almost instantly, he stops shivering. "thanks, Juran. I feel okay now. I was really scared."
+            Juranda glances into the wooden box. "There's something else in here." She pulls out a parchment scroll and begins reading it. "It's a magic spell for summoning a messenger nymph, whatever that is."
+            "Maybe it could deliver a message to Syovar to come rescue us," suggests Bivotar.
+            "Sounds pretty far-fetched to me. I think we ought to try getting out of here on our own. Lets see where that staircase leads."
+            Just then, the strange, lmibless cat-create appears floating in the air again. In the same squeaky voice, it intones:
+                "Sharp fangs await
+                The one who dares"
+                To climb and climb
+                These winding stairs."
+            Once again, it smiles oddly, and then disappears.
+            "See," exclaims Biovatar, "those stairs are dangerous! Let's summon the messenger nymph."
+            "You're going to listen to the weird thing?"
+            "Well, it was right about the silver spoon!"
+        choices:
+            - text: Summon the [messenger nymph] to deliver a message to Syovar.
+                next_node: summon_messenger_nymph
+            - text: Climb the [winding stairway] to see where it leads.
+                next_node: winding_stairway
+        
 
-open_box_with_rock = """ """
+open_box_with_rock:
+    text: Juranda grabs one of the large rocks and smashes it down on the wooden box. The box flies apart, and they hear the sound of shattering glass. Greenish liquid pours out of the wreckage and seeps into cracks of the floor.
+        Juranda sifts frantically through the shards of wood and glass, severly cutting her fingers.
+        "It looks like I destroyed the sting remedy when I smashed the box."
+        Bivotar tries to scoop up a few drops of the greenish liquid with his hands, but it has almost completely soaked inot the straw and the cracks.
+        He shakes violently, falls to the ground, and soon becomes very still.
+        "Biv...?" calls Juranda, a quaver in her voice, blood dripping from her lacerated fingers.
+        Strange vermin, perhaps attracted by the smell of blood, begin creeping out of the shadows toward Juranda. Some of these prove to be even deadlier than the scorpion.
+        THE END
+        You've scored 0 out of 10 points. You have failed to complete the adventure successfully. Better luck next time!
+    ending: true
+    ending: bad
+    points: 0
 
-summon_messenger_nymph = """ """
+summon_messenger_nymph: 
+    text: 
+    choices: 
+        - text: Stay and try to help Syovar in his battle against the evil warlock Grawl?
+            next_node: help_syovar
+        - text: Listen to Max and Fred and leave the dungeon?
+            next_node: listen_to_max_and_fred
 
 winding_stairway = """ """
 
